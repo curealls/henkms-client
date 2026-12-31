@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<!-- 초대는 주소의 # 뒤에 있어 웹 서버로 가지 않는다. 이 페이지도 아무 데도 보내지 못하게 막는다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HenKMS 팀 서버 초대</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --fg: #2b2a33; --dim: #6b6977; --line: #dddbe4; --board: #efeef3; --accent: #f2a91e; --err: #c8443a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1f1e24; --fg: #e6e4ec; --dim: #a09eab; --line: #3a3942; --board: #151419; --err: #ef8379; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--board); color: var(--fg); font: 15px/1.7 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+main { width: 100%; max-width: 560px; padding: 30px 40px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.logo { font-weight: 700; color: var(--accent); }
+h1 { margin: 6px 0; font-size: 21px; overflow-wrap: anywhere; }
+.open { display: inline-block; margin: 8px 0; padding: 10px 22px; border-radius: 8px; background: var(--accent); color: #2b2a33; font-weight: 600; text-decoration: none; }
+section { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+ol { margin: 4px 0; padding-left: 20px; }
+button { font: inherit; font-size: 13px; padding: 1px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+a { color: inherit; }
+.foot { margin-bottom: 0; font-size: 12px; color: var(--dim); }
+.err { color: var(--err); }
+textarea { width: 100%; margin-top: 8px; font: 12px/1.5 Consolas, monospace; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">HenKMS</div>
+  <h1 id="title">팀 서버 초대</h1>
+  <div id="ok" hidden>
+    <p>아래 단추를 누르면 이 PC의 HenKMS가 열립니다.</p>
+    <a class="open" id="open">HenKMS에서 열기</a>
+    <section>
+      <b>열리지 않으면</b>
+      <ol>
+        <li>HenKMS가 없으면 먼저 설치하십시오. <a href="https://github.com/curealls/henkms-client/releases/latest" rel="noreferrer">내려받기</a></li>
+        <li>그래도 열리지 않으면 초대 글을 복사해 HenKMS의 설정 '팀 서버'에 붙여 넣으십시오. <button type="button" id="copy">초대 글 복사</button></li>
+      </ol>
+      <textarea id="text" rows="4" readonly hidden aria-label="초대 글"></textarea>
+    </section>
+  </div>
+  <p id="bad" class="err" hidden>초대가 들어 있지 않거나 일부가 빠졌습니다. 메일의 링크를 끝까지 복사했는지 확인하거나, 보낸 사람에게 새 초대를 부탁하십시오.</p>
+  <noscript><p>메일에 적힌 초대 글을 복사해 HenKMS의 설정 '팀 서버'에 붙여 넣으십시오.</p></noscript>
+  <p class="foot">초대 정보는 이 브라우저 안에서만 쓰이고 어디에도 보내지 않습니다.</p>
+</main>
+<script>
+"use strict";
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const show = () => {
+    const text = location.hash.slice(1);
+    // 앱이 읽는 초대 글의 모양만 연다: `<버전>.<base64url>`
+    const ok = /^\d+\.[A-Za-z0-9_-]+$/.test(text);
+    $("ok").hidden = !ok;
+    $("bad").hidden = ok;
+    if (!ok) return;
+    $("open").href = "henkms://join/" + text;
+    $("text").value = text;
+    try {
+      const b64 = text.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const name = JSON.parse(new TextDecoder().decode(bytes)).n;
+      if (typeof name === "string" && name) $("title").textContent = "'" + name.slice(0, 80) + "' 초대";
+    } catch {
+      // 새 버전의 초대라 이름을 읽지 못했다. 앱이 읽는다
+    }
+  };
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("text").value);
+      $("copy").textContent = "복사했습니다";
+    } catch {
+      $("text").hidden = false;
+      $("text").select();
+    }
+  });
+  window.addEventListener("hashchange", show);
+  show();
+})();
+</script>
+</body>
+</html>
